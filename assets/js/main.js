@@ -30,6 +30,7 @@
     requestAnimationFrame(step);
   }
   document.addEventListener('click', e => {
+    if (e.target.closest('.nav__logo') && document.querySelector('.issue.is-full')) document.querySelector('.bc__full').click();
     const a = e.target.closest('a[href^="#"]');
     if (!a || a.hasAttribute('data-open')) return;
     const id = a.getAttribute('href').slice(1);
@@ -211,11 +212,11 @@
   const toc = $('.toc');
   toc.innerHTML = ART.map((a, i) =>
     '<li class="toc__row" data-section="' + a.section + '" data-id="' + a.id + '">' +
-      '<a class="toc__link" href="#read/' + a.id + '" data-open="' + a.id + '" data-cursor="READ">' +
+      '<a class="toc__link" href="#book/' + a.id + '" data-open="' + a.id + '" data-cursor="OPEN">' +
         '<span class="toc__num">' + pad2(i + 1) + '</span>' +
         '<span class="toc__sec">' + esc(a.section) + '<small>' + esc(a.sectionKo) + '</small></span>' +
         '<span class="toc__title">' + esc(a.title) + (a.sub ? ' — ' + esc(a.sub) : '') + '<em>' + esc(a.titleEn) + '</em></span>' +
-        '<span class="toc__act"><span>Read longform →</span><span class="toc__print" data-print="' + a.id + '" data-cursor="PRINT">In print ◧</span></span>' +
+        '<span class="toc__act"><span class="toc__print">Open booklet ◧</span></span>' +
       '</a></li>').join('');
 
   $$('.filters button').forEach(b => b.addEventListener('click', () => {
@@ -268,24 +269,27 @@
     if (!it) return;
     it.style.removeProperty('--s');
     it.classList.remove('is-pop'); void it.offsetWidth; it.classList.add('is-pop');
-    book.goToArticle(it.dataset.id);
+    book.open(it.dataset.id);
+    history.replaceState({}, '', '#book/' + it.dataset.id);
   });
 
   const book = new window.FlipBook(issue, {
     onChange(s) {
-      lbl.textContent = s.label + (s.article ? '  ·  ' + s.article.title : '');
+      lbl.textContent = s.label;
       range.max = s.max;
       range.value = s.cur;
       bPrev.disabled = s.cur <= 0;
       bNext.disabled = s.cur >= s.max;
-      const jp = $('.js-pages'); if (jp) jp.textContent = s.total;
       const aid = s.article ? s.article.id : null;
       $$('.bi__item').forEach(it => it.classList.toggle('is-active', it.dataset.id === aid));
-      $('.bi__now').textContent = s.article ? s.article.title : (s.cur === 0 ? 'Cover' : '—');
+      $('.bi__now').textContent = s.article ? s.article.title : '—';
       const act = $('.bi__item.is-active');
       if (act) { const row = act.parentNode; row.scrollTo({ left: act.offsetLeft - row.clientWidth / 2 + act.offsetWidth / 2, behavior: 'smooth' }); }
-    }
+    },
+    onNext(id) { book.open(id); history.replaceState({}, '', '#book/' + id); }
   });
+  const hashId = (location.hash.match(/^#(?:book|read)\/(.+)$/) || [])[1];
+  if (hashId && ART.some(a => a.id === hashId)) book.articleId = hashId;
   book.build(false);
   bPrev.addEventListener('click', () => book.prev());
   bNext.addEventListener('click', () => book.next());
@@ -313,18 +317,12 @@
     return r.top < window.innerHeight * .6 && r.bottom > window.innerHeight * .4;
   }
   document.addEventListener('keydown', e => {
-    if (reader.classList.contains('is-open')) { if (e.key === 'Escape') closeReader(); return; }
     if (e.key === 'Escape' && issue.classList.contains('is-full')) { setFull(false); return; }
     if (!issueInView()) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); book.next(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); book.prev(); }
   });
 
-  function openInPrint(id) {
-    closeReader(true);
-    scrollToY(issue.getBoundingClientRect().top + window.scrollY, 900);
-    setTimeout(() => book.goToArticle(id), 950);
-  }
 
   let rsT, lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener('resize', () => {
@@ -343,7 +341,7 @@
   const quotes = $('#quotes'), qTrack = $('.quotes__track'), qCount = $('.quotes__count'), qBar = $('.quotes__bar span');
   qTrack.innerHTML = ART.map((a, i) =>
     '<div class="q"><span class="q__n">' + pad2(i + 1) + '</span><div><p class="q__t" lang="' + a.lang + '">' + esc(a.quote) + '</p>' +
-    '<span class="q__src">from <a href="#read/' + a.id + '" data-open="' + a.id + '" data-cursor="READ">' + esc(a.title) + '</a> — ' + esc(a.section) + '</span></div></div>').join('');
+    '<span class="q__src">from <a href="#book/' + a.id + '" data-open="' + a.id + '" data-cursor="READ">' + esc(a.title) + '</a> — ' + esc(a.section) + '</span></div></div>').join('');
   function buildQuotesSize() { quotes.style.height = (ART.length * 85 + 15) + 'vh'; }
   buildQuotesSize();
   function updateQuotes() {
@@ -358,69 +356,17 @@
   }
 
   /* ==========================================================================
-     LONGFORM READER
+     OPEN A BOOKLET (from cover lines, archive rows, quotes, hash links)
      ========================================================================== */
-  const reader = $('.reader'), rScroll = $('.reader__scroll'), rArt = $('.article'), rBar = $('.reader__bar span'), rWhere = $('.reader__where');
-  let rIO = null, readingId = null;
-  function openReader(id, push = true) {
-    const i = ART.findIndex(a => a.id === id);
-    if (i < 0) return;
-    const a = ART[i], nx = ART[(i + 1) % ART.length];
-    readingId = id;
-    const paras = a.body.map(t => '<p>' + esc(t) + '</p>');
-    if (paras.length > 2) paras.splice(2, 0, '<blockquote class="ar__pq" lang="' + a.lang + '"><p>' + esc(a.quote) + '</p></blockquote>');
-    rArt.innerHTML =
-      '<header class="ar__head">' +
-        '<div class="ar__kick"><b>' + pad2(i + 1) + '</b><span>' + esc(a.section) + ' · ' + esc(a.sectionKo) + '</span><span>' + esc(a.kind) + '</span></div>' +
-        '<h1 class="ar__title" lang="' + a.lang + '">' + esc(a.title) + '</h1>' +
-        (a.sub ? '<div class="ar__en">' + esc(a.sub) + '</div>' : (a.titleEn !== a.title ? '<div class="ar__en">' + esc(a.titleEn) + '</div>' : '')) +
-        '<p class="ar__dek">' + esc(a.dek) + '</p>' +
-      '</header>' +
-      '<div class="ar__grid">' +
-        '<aside class="ar__side"><div class="sticky"><b>Section</b>' + esc(a.section) + '<br><br><b>Type</b>' + esc(a.kind) + '<br><br><b>Reading</b>' + Math.max(2, Math.round(a.body.join(' ').length / (a.lang === 'en' ? 1100 : 550))) + ' min</div></aside>' +
-        '<div class="ar__body" lang="' + a.lang + '">' + paras.join('') +
-          (a.refs ? '<div class="ar__refs"><h4>' + (a.lang === 'en' ? 'Works Cited' : '참고 문헌') + '</h4>' + a.refs.map(r => '<p>' + esc(r) + '</p>').join('') + '</div>' : '') +
-          '<a class="ar__next" href="#read/' + nx.id + '" data-open="' + nx.id + '" data-cursor="NEXT"><span>Next — ' + esc(nx.section) + '</span><strong>' + esc(nx.title) + '</strong></a>' +
-        '</div><div></div>' +
-      '</div>';
-    rWhere.textContent = a.section + ' — ' + a.title;
-    rScroll.scrollTop = 0;
-    reader.classList.add('is-open');
-    reader.setAttribute('aria-hidden', 'false');
-    document.documentElement.style.overflow = 'hidden';
-    if (push) history.pushState({ read: id }, '', '#read/' + id);
-    if (rIO) rIO.disconnect();
-    rIO = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); rIO.unobserve(en.target); } }),
-      { root: rScroll, rootMargin: '0px 0px -12% 0px' });
-    $$('.ar__body > p', rArt).forEach(p => rIO.observe(p));
-    updateReaderBar();
+  function openBooklet(id, scroll = true) {
+    if (!ART.some(a => a.id === id)) return;
+    if (scroll) scrollToY(issue.getBoundingClientRect().top + window.scrollY, 1000);
+    setTimeout(() => book.open(id), scroll ? 650 : 0);
+    history.replaceState({}, '', '#book/' + id);
   }
-  function closeReader(silent) {
-    if (!reader.classList.contains('is-open')) return;
-    reader.classList.remove('is-open');
-    reader.setAttribute('aria-hidden', 'true');
-    document.documentElement.style.overflow = '';
-    readingId = null;
-    if (!silent && location.hash.startsWith('#read/')) history.pushState({}, '', '#contents');
-    else if (silent) history.replaceState({}, '', '#issue');
-  }
-  function updateReaderBar() {
-    const max = rScroll.scrollHeight - rScroll.clientHeight;
-    rBar.style.transform = 'scaleX(' + (max > 0 ? rScroll.scrollTop / max : 0) + ')';
-  }
-  rScroll.addEventListener('scroll', updateReaderBar, { passive: true });
-  $('.reader__close').addEventListener('click', () => closeReader());
-  $('.reader__book').addEventListener('click', () => { if (readingId) openInPrint(readingId); });
-  window.addEventListener('popstate', () => {
-    const m = location.hash.match(/^#read\/(.+)$/);
-    if (m) openReader(m[1], false); else closeReader(true);
-  });
-
   document.addEventListener('click', e => {
-    const pr = e.target.closest('[data-print]');
-    if (pr) { e.preventDefault(); e.stopPropagation(); openInPrint(pr.dataset.print); return; }
     const op = e.target.closest('[data-open]');
-    if (op) { e.preventDefault(); openReader(op.dataset.open); }
+    if (op) { e.preventDefault(); openBooklet(op.dataset.open); }
   }, true);
 
   /* ==========================================================================
@@ -469,9 +415,7 @@
     refit();
     observeReveals();
     requestAnimationFrame(frame);
-    const m = location.hash.match(/^#read\/(.+)$/);
-    if (m && invite.offsetParent !== null) { window.scrollTo(0, inviteEnd()); }
-    if (m) openReader(m[1], false);
+    if (hashId && invite.offsetParent !== null) window.scrollTo(0, issue.getBoundingClientRect().top + window.scrollY);
     if (live) stage.classList.add('is-open');
   };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot); else window.addEventListener('load', boot);

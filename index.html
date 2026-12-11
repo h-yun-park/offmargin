@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0d0d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Inter:wght@400;500;600&family=Noto+Serif+KR:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Inter:wght@400;500;600&family=Noto+Serif+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body class="is-inviting">
@@ -159,7 +159,6 @@
   <div class="letter__stats" data-reveal>
     <div><b class="js-essays" data-count="0">0</b><span>Essays</span></div>
     <div><b data-count="4">0</b><span>Sections</span></div>
-    <div><b class="js-pages">—</b><span>Pages in print</span></div>
   </div>
 </section>
 
@@ -184,10 +183,10 @@
 <section class="issue" id="issue">
   <div class="issue__head">
     <div>
-      <p class="kicker">The Issue — Read in Print</p>
+      <p class="kicker">The Booklets — One Essay, One Book</p>
       <h2 class="sec-title sec-title--light" data-split>Turn the Page</h2>
     </div>
-    <p class="issue__help">모서리를 잡고 끌어 넘기거나, 페이지를 클릭하세요.<br><span>Drag the corner · Click · ← → keys</span></p>
+    <p class="issue__help">아래 인덱스에서 한 권을 고르고, 모서리를 잡아 넘겨 보세요.<br><span>Drag the corner · Click · ← → keys</span></p>
   </div>
 
   <div class="book-stage" data-cursor="DRAG">
@@ -248,20 +247,6 @@
 </footer>
 
 </main>
-
-<!-- ───────── LONGFORM READER ───────── -->
-<div class="reader" aria-hidden="true" role="dialog" aria-label="Article">
-  <div class="reader__bar"><span></span></div>
-  <div class="reader__top">
-    <span class="reader__brand">Offmargin</span>
-    <span class="reader__where"></span>
-    <button class="reader__book" type="button" data-cursor="PRINT">Read in print ◧</button>
-    <button class="reader__close" type="button" aria-label="Close" data-cursor="CLOSE">Close ✕</button>
-  </div>
-  <div class="reader__scroll">
-    <article class="article"></article>
-  </div>
-</div>
 
 <script src="assets/js/content.js"></script>
 <script src="assets/js/book.js"></script>
