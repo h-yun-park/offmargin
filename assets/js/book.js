@@ -32,8 +32,6 @@
       this.curls = {};
       this.curlDir = {};
       this.animating = new Set();
-      this.sound = false;
-      this.audio = null;
       this.hinted = -1;
       this.zTop = 0;
       this.drag = null;
@@ -452,8 +450,6 @@
         if (curlDir && !reduced) this.makeCurl(k, curlDir);
         const from = this.angles[k];
         const start = performance.now();
-        if (!this.curls[k] || !this.dragSound) this.playFlip();
-        this.dragSound = false;
         const step = now => {
           const t = dur <= 0 ? 1 : Math.min(1, (now - start) / dur);
           this.setAngle(k, from + (to - from) * ease(t));
@@ -522,46 +518,6 @@
       const fewer = ks.length <= 6;   // bend the pages too when only a few are riffled
       ks.forEach((k, i) => this.animateLeaf(k, target > from ? -180 : 0, 680, easeInOut, i * gap, fewer ? (target > from ? 'f' : 'b') : null));
       this.onChange(this.state());
-    }
-
-    /* ───────── sound: a soft paper brush ───────── */
-    playFlip() {
-      if (!this.sound) return;
-      try {
-        if (!this.audio) this.audio = new (window.AudioContext || window.webkitAudioContext)();
-        const ctx = this.audio;
-        const now = ctx.currentTime;
-        const dur = 0.62;
-        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        let last = 0;
-        for (let i = 0; i < d.length; i++) {
-          const t = i / d.length;
-          // brown-ish noise: soft and papery rather than hissy
-          last = (last + 0.045 * (Math.random() * 2 - 1)) / 1.045;
-          const env = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 1.6) * (1 - t * 0.6);
-          const grain = 1 + 0.35 * Math.sin(t * 38) * Math.sin(t * 11);   // the "슥" texture
-          d[i] = last * 6 * env * grain;
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.playbackRate.value = 0.92 + Math.random() * 0.16;
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(700, now);
-        lp.frequency.linearRampToValueAtTime(1500, now + dur * 0.45);
-        lp.frequency.linearRampToValueAtTime(600, now + dur);
-        lp.Q.value = 0.4;
-        const hp = ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 140;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(0.5, now + 0.12);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-        src.connect(hp).connect(lp).connect(g).connect(ctx.destination);
-        src.start();
-      } catch (e) { /* audio unavailable */ }
     }
 
     /* ───────── pointer: drag / click / peel ───────── */
@@ -655,8 +611,6 @@
           const startDeg = this.angles[d.k];
           const { pw } = geom();
           if (Math.abs(base - startDeg) > 1) d.grabFix = Math.cos(startDeg * Math.PI / 180) * pw - Math.cos(base * Math.PI / 180) * pw;
-          this.playFlip();
-          this.dragSound = true;
         }
         e.preventDefault();
         this.setAngle(d.k, angleFor(e.clientX, d.dir));

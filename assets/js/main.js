@@ -294,13 +294,6 @@
   bPrev.addEventListener('click', () => book.prev());
   bNext.addEventListener('click', () => book.next());
   range.addEventListener('input', () => book.goTo(+range.value));
-  const soundBtn = $('.bc__sound');
-  soundBtn.addEventListener('click', () => {
-    book.sound = !book.sound;
-    soundBtn.setAttribute('aria-pressed', book.sound);
-    soundBtn.textContent = 'Sound · ' + (book.sound ? 'On' : 'Off');
-    if (book.sound) book.playFlip();
-  });
   const fullBtn = $('.bc__full');
   function setFull(v) {
     issue.classList.toggle('is-full', v);
