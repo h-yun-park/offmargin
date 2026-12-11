@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MARGINALIA — editorial stylesheet
+   OFFMARGIN — editorial stylesheet
    ========================================================================== */
 :root{
   --paper:#f3f0ea;
@@ -352,7 +352,7 @@ img{max-width:100%}
 /* magazine cover page */
 .pg--cover{padding:calc(var(--pw)*.06);background:var(--paper);display:flex;flex-direction:column}
 .mc__top{display:flex;justify-content:space-between;font-family:var(--sans);font-size:calc(var(--fs)*.6);letter-spacing:.24em;text-transform:uppercase;border-bottom:1px solid var(--ink);padding-bottom:.6em}
-.mc__mast{font-family:var(--serif);font-weight:500;color:var(--red);text-align:center;line-height:.8;letter-spacing:-.05em;font-size:calc(var(--pw)*.124);transform:scaleY(1.35);transform-origin:50% 0;margin:.12em 0 0;white-space:nowrap}
+.mc__mast{font-family:var(--serif);font-weight:500;color:var(--red);text-align:center;line-height:.8;letter-spacing:-.05em;font-size:calc(var(--pw)*.136);transform:scaleY(1.35);transform-origin:50% 0;margin:.12em 0 0;white-space:nowrap}
 .mc__fig{flex:1;position:relative;margin:calc(var(--pw)*.08) 0 0;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:4%;align-items:center}
 .mc__arch{aspect-ratio:3/4.3;border-radius:999px 999px 0 0;background:radial-gradient(circle at 50% 40%,#3a3a3a,#060606 62%);position:relative;overflow:hidden}
 .mc__arch::after{content:"막";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--kr);font-weight:900;color:var(--red);font-size:calc(var(--pw)*.17)}
@@ -404,6 +404,30 @@ img{max-width:100%}
 .bc__tool:hover,.bc__tool[aria-pressed=true]{border-color:var(--red);color:var(--white);background:var(--red)}
 .book-measure{position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none}
 .book-measure .pg{position:relative;width:var(--pw);height:var(--ph)}
+
+/* index strip */
+.book-index{max-width:1100px;margin:34px auto 0;font-family:var(--sans)}
+.bi__head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a;border-top:1px solid #3a3a3a;padding-top:12px;margin:0 0 8px}
+.bi__now{color:var(--red);font-family:var(--kr);letter-spacing:.04em;text-transform:none;font-size:12px}
+.bi__row{display:flex;gap:14px;align-items:flex-end;justify-content:safe center;overflow-x:auto;overflow-y:visible;padding:46px 12px 12px;scrollbar-width:none}
+.bi__row::-webkit-scrollbar{display:none}
+.bi__item{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;--s:1}
+.bi__thumb{position:relative;display:block;width:58px;height:82px;background:var(--ink);color:var(--white);overflow:hidden;
+  box-shadow:0 6px 14px rgba(0,0,0,.45);transform-origin:50% 100%;transform:scale(var(--s));transition:transform .35s var(--ease),box-shadow .35s,outline-color .3s;outline:1px solid transparent;outline-offset:3px}
+.bi__item.v-red .bi__thumb{background:var(--red)}
+.bi__item.v-gray .bi__thumb{background:#3a3a3a}
+.bi__num{position:absolute;left:6px;top:5px;font-family:var(--serif);font-style:italic;font-size:15px;line-height:1;z-index:2}
+.bi__word{position:absolute;left:50%;top:55%;font-family:var(--serif);font-weight:500;color:var(--red);white-space:nowrap;line-height:.8;letter-spacing:-.04em;
+  transform:translate(-50%,-50%) rotate(-90deg) scaleY(1.2);font-size:var(--wf,16px)}
+.bi__item.v-red .bi__word{color:var(--ink)}
+.bi__label{font-family:var(--kr);font-size:11px;color:#9a9a9a;max-width:80px;text-align:center;line-height:1.3;word-break:keep-all;transition:color .3s,transform .35s var(--ease);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bi__item:hover .bi__label{color:var(--white)}
+.bi__item.is-active .bi__thumb{--s:1.32;outline-color:var(--red);box-shadow:0 16px 30px rgba(0,0,0,.6)}
+.bi__item.is-active .bi__label{color:var(--white)}
+.bi__item.is-pop .bi__thumb{animation:biPop .7s var(--ease)}
+@keyframes biPop{0%{transform:scale(var(--s))}40%{transform:scale(1.75) translateY(-6px)}100%{transform:scale(var(--s))}}
+.issue.is-full .book-index{display:none}
 
 /* fullscreen mode */
 .issue.is-full{position:fixed;inset:0;z-index:180;padding:16px;display:flex;flex-direction:column}

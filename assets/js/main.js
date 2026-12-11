@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MARGINALIA — interactions
+   OFFMARGIN — interactions
    ========================================================================== */
 (function () {
   'use strict';
@@ -97,8 +97,8 @@
     hint: $('.invite__hint'), pct: $('.invite__pct'), corners: $$('.invite__corner')
   };
   // programme + gate cover
-  $('.ci__prog').innerHTML = ART.map(a => '<li>' + esc(a.title) + '</li>').join('');
-  const coverHTML = '<div class="cov"><span class="cov__top">You are invited</span><span class="cov__mid">M<small>Marginalia</small></span><span class="cov__bot">Nº 01 · Winter 2026</span></div>';
+  $$('.js-essays').forEach(n => { n.dataset.count = ART.length; });
+  const coverHTML = '<div class="cov"><span class="cov__top">You are invited</span><span class="cov__mid">O<small>Offmargin</small></span><span class="cov__bot">Nº 01 · Winter 2026</span></div>';
   $$('.gate__cover').forEach(g => { g.innerHTML = coverHTML; });
 
   let live = false;
@@ -244,6 +244,33 @@
      ========================================================================== */
   const issue = $('#issue');
   const lbl = $('.bc__label'), range = $('.bc__range'), bPrev = $('.bc__prev'), bNext = $('.bc__next');
+  // index strip — generated from the archive, grows with every new post
+  const biRow = $('.bi__row');
+  const VAR = ['', 'v-red', 'v-gray'];
+  biRow.innerHTML = ART.map((a, i) =>
+    '<button class="bi__item ' + VAR[i % 3] + '" data-id="' + a.id + '" data-cursor="OPEN" aria-label="' + esc(a.title) + '">' +
+      '<span class="bi__thumb"><span class="bi__num">' + pad2(i + 1) + '</span>' +
+      '<span class="bi__word" style="--wf:' + Math.min(26, 70 / (a.poster.length * 0.74)).toFixed(1) + 'px">' + esc(a.poster) + '</span></span>' +
+      '<span class="bi__label">' + esc(a.title) + '</span></button>').join('');
+  const biItems = $$('.bi__item', biRow);
+  biRow.addEventListener('pointermove', e => {
+    if (!fine) return;
+    biItems.forEach(it => {
+      const r = it.getBoundingClientRect();
+      const d = Math.abs(e.clientX - (r.left + r.width / 2));
+      const s = 1 + 0.42 * Math.max(0, 1 - d / 130);
+      if (!it.classList.contains('is-active')) it.style.setProperty('--s', s.toFixed(3));
+    });
+  });
+  biRow.addEventListener('pointerleave', () => biItems.forEach(it => it.style.removeProperty('--s')));
+  biRow.addEventListener('click', e => {
+    const it = e.target.closest('.bi__item');
+    if (!it) return;
+    it.style.removeProperty('--s');
+    it.classList.remove('is-pop'); void it.offsetWidth; it.classList.add('is-pop');
+    book.goToArticle(it.dataset.id);
+  });
+
   const book = new window.FlipBook(issue, {
     onChange(s) {
       lbl.textContent = s.label + (s.article ? '  ·  ' + s.article.title : '');
@@ -252,13 +279,17 @@
       bPrev.disabled = s.cur <= 0;
       bNext.disabled = s.cur >= s.max;
       const jp = $('.js-pages'); if (jp) jp.textContent = s.total;
+      const aid = s.article ? s.article.id : null;
+      $$('.bi__item').forEach(it => it.classList.toggle('is-active', it.dataset.id === aid));
+      $('.bi__now').textContent = s.article ? s.article.title : (s.cur === 0 ? 'Cover' : '—');
+      const act = $('.bi__item.is-active');
+      if (act) { const row = act.parentNode; row.scrollTo({ left: act.offsetLeft - row.clientWidth / 2 + act.offsetWidth / 2, behavior: 'smooth' }); }
     }
   });
   book.build(false);
   bPrev.addEventListener('click', () => book.prev());
   bNext.addEventListener('click', () => book.next());
   range.addEventListener('input', () => book.goTo(+range.value));
-  $('.bc__toc').addEventListener('click', () => book.goToPage(2));
   const soundBtn = $('.bc__sound');
   soundBtn.addEventListener('click', () => {
     book.sound = !book.sound;

@@ -1,4 +1,4 @@
-# MARGINALIA
+# OFFMARGIN
 
 문학 · 희곡 · 공연예술에 관한 비평 아카이브 — *A Journal of Literature, Drama & Performance.*
 

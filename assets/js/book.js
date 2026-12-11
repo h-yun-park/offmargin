@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MARGINALIA — FlipBook
+   OFFMARGIN — FlipBook
    Paginates the archive into magazine pages and renders a 3D page-turning
    book: drag a page by its edge, click to turn, riffle through to jump.
    ========================================================================== */
@@ -88,17 +88,17 @@
     }
 
     runHead(a) {
-      return '<div class="pg__run"><span><b>Marginalia</b></span><span>' +
+      return '<div class="pg__run"><span><b>Offmargin</b></span><span>' +
         (a ? esc(a.section) + ' — ' + esc(a.title) : 'Nº 01 — Winter 2026') + '</span></div>';
     }
     folio(a) {
-      return '<div class="pg__folio"><b class="js-folio"></b><span>' + (a ? esc(a.kind) : 'Marginalia') + '</span></div>';
+      return '<div class="pg__folio"><b class="js-folio"></b><span>' + (a ? esc(a.kind) : 'Offmargin') + '</span></div>';
     }
 
     coverPage() {
       return this.makePage('cover',
         '<div class="mc__top"><span>Nº 01</span><span>Winter 2026</span></div>' +
-        '<div class="mc__mast">MARGINALIA</div>' +
+        '<div class="mc__mast">OFFMARGIN</div>' +
         '<div class="mc__fig">' +
           '<div class="mc__lines"><div><b>The Stage</b>흰 무대 위의 절뚝이는 왕</div><div><b>Waiting</b>오지 않는 고도</div><div><b>Exit, Nora</b>집을 나서는 인간</div></div>' +
           '<div class="mc__arch"></div>' +
@@ -158,7 +158,7 @@
     }
 
     backPage() {
-      return this.makePage('back', '<div class="bk__m">M</div><div class="bk__t">Marginalia — Nº 01 — Winter 2026</div>');
+      return this.makePage('back', '<div class="bk__m">O</div><div class="bk__t">Offmargin — Nº 01 — Winter 2026</div>');
     }
 
     textPage(a, i, opener) {
@@ -187,8 +187,6 @@
       };
 
       push(this.coverPage());
-      push(this.notePage());
-      push(this.tocPage());
       this.articleStart = {};
 
       ART.forEach((a, i) => {
@@ -206,19 +204,6 @@
       pages.forEach((pg, i) => {
         const f = pg.querySelector('.js-folio');
         if (f) f.textContent = pad2(i);
-      });
-      const toc = pages[2];
-      toc.querySelectorAll('.js-tocp').forEach(n => { n.textContent = pad2(this.articleStart[n.dataset.for]); });
-
-      // shrink fixed pages that overflow on small screens
-      [pages[1], pages[2]].forEach(pg => {
-        box.appendChild(pg);
-        const body = pg.querySelector('.pg__body');
-        let scale = 1;
-        while (body.scrollHeight > body.clientHeight + 1 && scale > 0.6) {
-          scale -= 0.05;
-          body.style.fontSize = scale + 'em';
-        }
       });
       box.innerHTML = '';
       this.pages = pages;
